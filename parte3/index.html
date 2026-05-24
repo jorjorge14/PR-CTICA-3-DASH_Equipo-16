@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DASH DRM</title>
+    <script src="../../dash.all.min.js"></script>
+</head>
+
+<body>
+
+<h2>Reproductor DASH con DRM</h2>
+
+<video id="videoPlayer" controls width="800"></video>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var video = document.querySelector("#videoPlayer");
+    var player = dashjs.MediaPlayer().create();
+
+    var protData = {
+        "org.w3.clearkey": {
+            "clearkeys": {
+                "oW5AK5BW43HzbTSKpiu3SQ": "hyN9IKGfWKdAwFaE5pm0qg"
+            }
+        }
+    };
+
+    player.setProtectionData(protData);
+
+    var url = "output/stream.mpd";
+    player.initialize(video, url, true);
+});
+</script>
+
+</body>
+</html>

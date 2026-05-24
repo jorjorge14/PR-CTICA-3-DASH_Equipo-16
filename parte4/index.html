@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DASH Parte 4</title>
+    <script src="../../dash.all.min.js"></script>
+    <script src="../../chart.min.js"></script>
+</head>
+
+<body>
+<div style="width: 800px; margin: auto;">
+    <video id="videoPlayer" class="dashjs-player" autoplay controls preload="auto" muted width="800"></video>
+
+    <p>Video Bitrate: <span id="bitrate">-</span> Kbps</p>
+    <p>Video Buffer: <span id="buffer">-</span> secs</p>
+    <p>Video Representation: <span id="representation">-</span></p>
+    <canvas id="metricsChart" width="800" height="350"></canvas>
+</div>
+
+<script>
+var player;
+var chart;
+document.addEventListener("DOMContentLoaded", function () {
+    var video = document.querySelector("#videoPlayer");
+    var mpd_url = "output/stream.mpd";
+    player = dashjs.MediaPlayer().create();
+    player.initialize(video, mpd_url, true);
+    chart = new Chart(document.getElementById("metricsChart"), {
+        type: "line",
+        data: {
+            labels: [],
+            datasets: [
+                {
+                    label: "Buffer Level",
+                    data: [],
+                    yAxisID: "yBuffer",
+                    borderColor: "red",
+                    backgroundColor: "rgba(255,0,0,0.25)",
+                    borderWidth: 3,
+                    pointRadius: 3,
+                    fill: true
+                },
+                {
+                    label: "Bitrate",
+                    data: [],
+                    yAxisID: "yBitrate",
+                    borderColor: "blue",
+                    backgroundColor: "rgba(0,0,255,0.20)",
+                    borderWidth: 3,
+                    pointRadius: 3,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: false,
+            animation: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: "top"
+                }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        maxRotation: 45,
+                        minRotation: 45
+                    }
+                },
+                yBuffer: {
+                    type: "linear",
+                    position: "left",
+                    title: {
+                        display: true,
+                        text: "Buffer Level (s)"
+                    },
+                    beginAtZero: false
+                },
+                yBitrate: {
+                    type: "linear",
+                    position: "right",
+                    title: {
+                        display: true,
+                        text: "Bitrate (Kbps)"
+                    },
+                    beginAtZero: false,
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            }
+        }
+    });
+    setInterval(updateMetrics, 500);
+});
+
+function updateMetrics() {
+    var dashMetrics = player.getDashMetrics();
+    var dashAdapter = player.getDashAdapter();
+    var stream = player.getActiveStream();
+    if (!dashMetrics || !dashAdapter || !stream) {
+        return;
+    }
+    var streamInfo = stream.getStreamInfo();
+    var repSwitch = dashMetrics.getCurrentRepresentationSwitch("video", true);
+    var buffer = dashMetrics.getCurrentBufferLevel("video", true);
+    if (!repSwitch || buffer === null) {
+        return;
+    }
+    var bitrate = Math.round(
+        dashAdapter.getBandwidthForRepresentation(repSwitch.to, streamInfo.index) / 1000
+    );
+    document.getElementById("bitrate").innerText = bitrate;
+    document.getElementById("buffer").innerText = buffer.toFixed(2);
+    document.getElementById("representation").innerText = repSwitch.to;
+
+    var time = new Date().toLocaleTimeString();
+    chart.data.labels.push(time);
+    chart.data.datasets[0].data.push(buffer);
+    chart.data.datasets[1].data.push(bitrate);
+
+    if (chart.data.labels.length > 20) {
+        chart.data.labels.shift();
+        chart.data.datasets[0].data.shift();
+        chart.data.datasets[1].data.shift();
+    }
+    chart.update();
+}
+</script>
+</body>
+</html>

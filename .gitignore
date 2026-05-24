@@ -1,0 +1,15 @@
+# Videos y archivos grandes generados
+*.mp4
+*.m4s
+*.264
+
+# Logs de codificacion
+*.log
+*.mbtree
+
+# Carpetas de salida DASH generadas
+parte*/output/
+
+# Archivos temporales del sistema
+.DS_Store
+Thumbs.db
